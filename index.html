@@ -48,7 +48,7 @@
             statusEl.textContent = "Carregando " + MODELOS[i].nome + "...";
             try {
                 model = await tmImage.load(base + "model.json", base + "metadata.json");
-                statusEl.textContent = MODELOS[i].nome + " pronto (" + model.getClassLabels().join(", ") + ")";
+                statusEl.textContent = MODELOS[i].nome + " (" + model.getClassLabels().join(", ") + ")";
                 if (img.src) classificar(); 
             } catch (e) {
                 statusEl.textContent = "Erro ao carregar " + base + " - confira a URL/pasta e use o Live Server.";
