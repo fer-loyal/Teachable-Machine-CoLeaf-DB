@@ -1,13 +1,80 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>CoLeaf - Teachable Machine</title>
+    <style>
+        body { font-family: sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; }
+        select, input { margin: 8px 0; }
+        #preview { max-width: 224px; display: block; margin: 12px 0; }
+        .barra { background: #e5e5e5; border-radius: 4px; margin: 4px 0 10px; }
+        .barra div { background: #3a7d44; height: 12px; border-radius: 4px; }
+    </style>
 </head>
 <body>
+    <h1>CoLeaf - Classificador de folhas</h1>
 
+    <label>Modelo:
+        <select id="seletor-modelo"></select>
+    </label>
+    <p id="status">Carregando modelo...</p>
 
-    
+    <input type="file" id="foto" accept="image/*">
+    <img id="preview" alt="">
+    <div id="resultado"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+    <script>
+        // Modelos hospedados no Teachable Machine (a URL termina com "/").
+        // Para usar uma cópia local, troque a url por "./models/nome-da-pasta/".
+        const MODELOS = [
+            { nome: "64 amostras",              url: "https://teachablemachine.withgoogle.com/models/Uih-jmsCe/" },
+            { nome: "6 amostras",               url: "https://teachablemachine.withgoogle.com/models/Ev_ARNia4/" },
+            { nome: "Amostras desproporcionais", url: "https://teachablemachine.withgoogle.com/models/HHeZun_si/" },
+        ];
+
+        const seletor = document.getElementById("seletor-modelo");
+        const statusEl = document.getElementById("status");
+        const img = document.getElementById("preview");
+        let model;
+
+       
+        MODELOS.forEach((m, i) => seletor.add(new Option(m.nome, i)));
+
+        async function carregarModelo(i) {
+            const base = MODELOS[i].url;
+            statusEl.textContent = "Carregando " + MODELOS[i].nome + "...";
+            try {
+                model = await tmImage.load(base + "model.json", base + "metadata.json");
+                statusEl.textContent = MODELOS[i].nome + " pronto (" + model.getClassLabels().join(", ") + ")";
+                if (img.src) classificar(); 
+            } catch (e) {
+                statusEl.textContent = "Erro ao carregar " + base + " - confira a URL/pasta e use o Live Server.";
+                console.error(e);
+            }
+        }
+
+        async function classificar() {
+            const prediction = await model.predict(img);
+            prediction.sort((a, b) => b.probability - a.probability);
+            document.getElementById("resultado").innerHTML = prediction.map(p => {
+                const pct = (p.probability * 100).toFixed(1);
+                return `${p.className}: ${pct}%<div class="barra"><div style="width:${pct}%"></div></div>`;
+            }).join("");
+        }
+
+        seletor.addEventListener("change", () => carregarModelo(seletor.value));
+
+        document.getElementById("foto").addEventListener("change", async (e) => {
+            if (!e.target.files[0] || !model) return;
+            img.src = window.URL.createObjectURL(e.target.files[0]);
+            await img.decode();
+            classificar();
+        });
+
+        carregarModelo(0);
+    </script>
 </body>
 </html>
